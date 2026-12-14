@@ -1,37 +1,18 @@
-# KrishiMitra AI V2.0
+# KrishiMitra AI 2.0.1
 
-Start with **V2.md** or **KrishiMitra-V2-Guide.pdf** for upgrades. No schema changes are required for Satellite Fix users. Use START.md for first-time account configuration.
+## Existing GitHub + Render update
+1. Pehle current GitHub commit ID note karo. ZIP ko naye folder mein extract karo. Is fresh copy mein .env mat daalo.
+2. GitHub repo root par public folder aur alerts.py, mandi.py, server.py, store.py, monitor.py, preflight.py, requirements.txt ko ek hi commit mein update karo. public folder ka naam same rakho. server.py root mein aur core.js public ke andar rehna chahiye. No new SQL required for V2.0. Keep the existing Render service.
+3. Existing Supabase, admin and dashboard settings rakho. LOCAL_DEMO=0, APP_ORIGIN=https://krishimitra-ai-rtcd.onrender.com and MANDI_WORKER=1 on just one running server if you want background checks. A sleeping instance cannot monitor round the clock.
+4. For test, market and weather emails set BREVO_API_KEY and ALERT_FROM to a Brevo transactional API key and verified sender in Render only. Verify Render outbound ranges in Brevo if IP restrictions are on. Supabase Auth emails use separate settings. A successful send request cannot confirm inbox delivery.
+5. After deployment reload with Ctrl+F5 and check AI 2.0.1. Open once online and let the offline cache finish. Offline mode uses the separate guest planner. Sign-in, cloud save, weather, map tiles and satellite imagery need connectivity. Test from a second device before public rollout. If necessary revert the GitHub commit and redeploy the previous release.
 
-Start with **START.md** or **KrishiMitra-V2-Guide.pdf**. For Windows, extract the ZIP, install Python 3.11 or 3.12 with the Windows launcher, and double-click Start-Windows.bat. Keep the terminal open and visit http://127.0.0.1:8000. Choose Local workspace for the full single-user demo. Try the planner opens a separate browser-only workspace.
+Never commit .env, .venv, sqlite files, personal exports or credentials. Do not copy your test runner to the server. The optional render.yaml is for a new service only. A new database uses database.sql once in a dedicated project. Keep admin membership restricted. For local Windows use copy your existing .env next to Start-Windows.bat in a separate private copy. Use a local APP_ORIGIN and disable MANDI_WORKER on a second copy. The installer defaults to a local demo without a configured .env.
 
-The frontend is plain HTML, CSS and JavaScript. FastAPI serves it and the API on one origin. No Node build is required. The bundled Supabase browser SDK is third-party code under the included MIT notice. Update and review dependencies before public rollout.
+## What changed
+Includes prior weather, export, and Brevo patches. New satellite requests check NOAA-20, Aqua, Terra and Suomi NPP for the requested date. The older image search checks NOAA-20 and Aqua. Dates remain visible. Cloud cover and gaps are possible. 429 stops further requests. The worker now observes weather cooldowns before database scans. Optional icons no longer block offline installation. Static shell fallback handles 5xx responses. Account data and API requests are excluded from shell caching.
 
-## Manual launch
+The new privacy and terms pages describe current behavior in English with Hindi summaries. Before wider rollout the operator should confirm support contacts, actual retention practices and provider settings. No legal review is implied.
 
-Copy .env.example to .env. Create and activate a virtual environment. From this directory run
-
-    python -m pip install -r requirements.txt
-    python -m uvicorn server:app --host 127.0.0.1 --port 8000
-
-Open Admin with an authorized account to see service status. Public status is limited to app startup settings. Never publish .env, krishi.sqlite3, chat exports, service keys or private datasets. For server deployment upload only the application source and public assets. Set secrets through the host's environment panel.
-
-## Files
-
-- KrishiMitra-V2-Guide.pdf covers Windows, accounts, secrets, cloud hosting and final checks.
-- STATUS.md lists each phase and its limits.
-- MODEL-CARD.md explains historical errors, assumptions and how to retrain.
-- database.sql creates the private Supabase table. Run it in a dedicated project.
-- render.yaml describes the single-service deployment.
-- tests/test_api.py and test_ui.py contain reproducible checks.
-
-## Data and operations
-
-Browser guest data is local to the site origin. The public app shell can work offline after a successful online visit. Connected accounts need network access. The app never caches private API responses in the service worker. A failed save remains in the current tab until retry or export. JSON export is an archive. There is no automated restore or migration from guest to cloud. Keep the original until you have re-entered records and checked the new copy. Changing a district can clear cached weather, market history and calendar overrides. Add a new farm when preserving old records.
-
-Local workspace uses one shared SQLite identity without default admin privileges and is restricted to loopback. Anyone with local access may see its records. Do not expose it through a tunnel or reverse proxy. Cloud mode checks the Supabase access token on every protected request. The server uses a privileged key only on the backend. Browser roles cannot query km_records directly. Deleting a Supabase Auth user does not erase this generic table automatically. Remove that user's rows by owner_id under your retention policy.
-
-Community messages are visible to signed-in members once approved. Only assign expert roles after checking credentials. Existing posts retain the badge recorded when posted. Remove outdated badges or misleading posts manually. A deleted parent may leave replies in storage. Review moderation and deletion workflows before inviting users.
-
-The backend uses small per-process limits. For public use enforce shared quotas, request size limits, abuse controls, HTTPS and trusted hosts at the edge. Set provider billing caps where available. The app limit resets after restart. Restrict privileged dashboard access, use MFA, maintain backups and test recovery. Set retention for logs. Audit access policies with two real accounts. Publish a privacy notice, consent and deletion contact, including third-party processing and voice services. Confirm commercial data licenses, attribution and quota terms. Arrange local agricultural review and escalation. Keep this an evaluation pilot until those checks pass.
-
-Data providers include [Open-Meteo](https://open-meteo.com/), [data.gov.in](https://data.gov.in/apis/9ef84268-d588-465a-a308-a864a43d0070), [NASA GIBS](https://www.earthdata.nasa.gov/platforms/other/gibs) and optional [Gemini](https://ai.google.dev/). Check the dates and coordinates of external results. No external deployment has been performed.
+## Checks
+Use a clean, isolated test folder without .env or production credentials. Install requirements and run python -m unittest discover -s tests. Browser regression scripts need Playwright, Chromium, and CHROME_BIN if using a custom executable. tests/sdk.cjs uses Node. test_ui.py expects a separate local demo server at port 8123 with ADMIN_USER_IDS=demo. The external Live-Check utility is for the Windows operator only. No production keys are included.

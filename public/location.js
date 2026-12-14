@@ -185,9 +185,10 @@ async function getTile(day, x, y, source) {
     '/api/tile?' +
     new URLSearchParams({ day, x: Math.floor(x), y: Math.floor(y), source })
   if (!tileInFlight.has(url)) {
-    const pending = fetch(url)
+    const pending = fetch(url, {signal: window.AbortSignal?.timeout?.(16000)})
       .then(async (res) => {
         if (res.status === 404) return null
+        if (res.status === 429) throw Object.assign(Error('Busy'), {status: 429})
         if (!res.ok || !res.headers.get('content-type')?.startsWith('image/'))
           throw Error(
             t(
@@ -197,7 +198,7 @@ async function getTile(day, x, y, source) {
         return {
           day,
           blob: await res.blob(),
-          label: source === 'terra' ? 'Terra MODIS' : 'Suomi NPP VIIRS',
+          label: ({noaa20:'NOAA-20 VIIRS',aqua:'Aqua MODIS',terra:'Terra MODIS',viirs:'Suomi NPP VIIRS'})[source],
         }
       })
       .finally(() => tileInFlight.delete(url))
@@ -210,7 +211,7 @@ async function findTile(date, x, y, progress, older) {
     const day = new Date(Date.parse(date + 'T00:00:00Z') - offset * 86400000)
       .toISOString()
       .slice(0, 10)
-    for (const source of older ? ['terra'] : ['terra', 'viirs']) {
+    for (const source of older ? ['noaa20', 'aqua'] : ['noaa20', 'aqua', 'terra', 'viirs']) {
       progress(day)
       const hit = await getTile(day, x, y, source)
       if (hit) return hit
@@ -240,10 +241,10 @@ async function loadTile(box, date, x, y, older = false) {
     if (!result) {
       status.textContent = older
         ? t(
-            'No Terra image found in the previous seven days. Pick another date.|पिछले सात दिनों में तस्वीर नहीं मिली। दूसरी तारीख चुनें।',
+            'No NOAA-20 or Aqua image found in the previous seven days. Pick another date.|पिछले सात दिनों में तस्वीर नहीं मिली। दूसरी तारीख चुनें।',
           )
         : t(
-            'Neither source returned a usable image for this date.|इस तारीख की तस्वीर दोनों स्रोतों से नहीं मिली।',
+            'No usable image for this date.|इस तारीख की तस्वीर उपलब्ध नहीं है।',
           )
       if (!older) {
         const earlier = document.createElement('button')
@@ -276,7 +277,9 @@ async function loadTile(box, date, x, y, older = false) {
       ' · ' +
       result.label
   } catch (err) {
-    status.textContent = t(
+    status.textContent = err.status === 429
+      ? t('Satellite request limit reached. Try later.|उपग्रह सेवा की सीमा पूरी हुई। बाद में कोशिश करें।')
+      : t(
       'Could not load the image. Try later.|तस्वीर लोड नहीं हुई। बाद में प्रयास करें।',
     )
   }

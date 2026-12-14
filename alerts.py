@@ -118,6 +118,11 @@ def run_check(row):
 def cycle(stop):
     while not stop.is_set():
         try:
+            with _guard:
+                delay = _resume-time.monotonic()
+            if delay>0:
+                stop.wait(min(delay,300))
+                continue
             for row in db.scan('weather_watch'):
                 if stop.is_set():return
                 try:

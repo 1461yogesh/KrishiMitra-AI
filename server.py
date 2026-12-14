@@ -267,6 +267,7 @@ def place(d:dict,r:Request):
         return result
 
 tile_cache={}
+TILE_LAYERS={'noaa20':'VIIRS_NOAA20','aqua':'MODIS_Aqua','terra':'MODIS_Terra','viirs':'VIIRS_SNPP'}
 tile_locks=[threading.Lock() for _ in range(32)]
 tile_guard=threading.Lock()
 
@@ -274,7 +275,7 @@ tile_guard=threading.Lock()
 def tile(day:date,x:int,y:int,r:Request,source:str='terra'):
     throttle('tiles:'+r.client.host,90,60)
     check(350<=x<=397 and 196<=y<=249 and day<=prices.today())
-    check(source in ('terra','viirs'))
+    check(source in TILE_LAYERS)
     key=(source,day,x,y)
     with tile_locks[hash(key)%len(tile_locks)]:
         with tile_guard:cached=tile_cache.get(key)
@@ -294,9 +295,9 @@ def tile(day:date,x:int,y:int,r:Request,source:str='terra'):
         return Response(item[1],media_type='image/png')
 
 def fetch_tile(day,x,y,source):
-    layer='VIIRS_SNPP' if source=='viirs' else 'MODIS_Terra'
+    layer=TILE_LAYERS[source]
     url=('https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/'
-         f'{layer}_CorrectedReflectance_TrueColor/default/{day}/GoogleMapsCompatible_Level9/9/{y}/{x}.jpg')
+         f'{layer}_CorrectedReflectance_TrueColor/default/{day}/GoogleMapsCompatible_Level9/9/{y}/{x}.jpeg')
     with monitor.observe('NASA'):
         try: res=httpx.get(url,timeout=9,follow_redirects=True)
         except httpx.TimeoutException:raise HTTPException(504,'NASA timed out. Retry shortly.')
@@ -384,7 +385,7 @@ def test_email(u=Depends(user)):
     throttle('testmail:'+u,1,60)
     throttle('testmailday:'+u,5,86400)
     throttle('testmailglobal',40,3600)
-    try:prices.mail(u,'Your KrishiMitra test email arrived. No price or weather alert has been activated.','Test')
+    try:prices.mail(u,'This is a KrishiMitra test email. No price or weather alert has been activated.','Test')
     except Exception:raise HTTPException(502,'Email could not be sent')
     alerts.notice(u,'test',time.time_ns(),'Test email accepted for sending. Check your inbox.','टेस्ट ईमेल भेजा गया। इनबॉक्स देखें।')
     return {'ok':True}

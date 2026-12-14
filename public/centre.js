@@ -338,7 +338,7 @@ async function testMail(b) {
     if (msg.isConnected)
       await loadCentre(
         t(
-          'Sent. Check your verified inbox and Spam.|भेज दिया। इनबॉक्स और स्पैम देखें।',
+          'Accepted for sending. Check inbox and spam for delivery.|भेजने का अनुरोध स्वीकार हुआ। इनबॉक्स और स्पैम देखें।',
         ),
       )
   } catch (e) {

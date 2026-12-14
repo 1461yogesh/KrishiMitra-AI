@@ -58,7 +58,7 @@ def fetch(url,params,q,day=None):
             if error and 'incomplete' not in error:
                 if 'timeout' in error:raise httpx.ReadTimeout('timeout')
                 if 'HTTP' in error:raise HTTPException(int(error.split()[-1]))
-                raise ValueError()
+                raise ValueError(error)
             return rows,error
     except (ValueError,httpx.ReadTimeout,HTTPException):return rows,error
 
@@ -68,6 +68,7 @@ def _fetch(url,params,q,day=None):
     try:
         r=httpx.get(url,params=params,timeout=5)
         if r.status_code!=200:return [],name+' HTTP '+str(r.status_code)
+        if 'text/html' in r.headers.get('content-type','').lower():return [],name+' HTML instead of JSON'
         data=r.json()
         rows=data.get('records' if gov else 'data') if isinstance(data,dict) else None
         if not isinstance(rows,list):return [],name+' invalid response'
@@ -114,7 +115,9 @@ def brevo_settings():
 def mail_ready():
     token, sender = brevo_settings()
     if token or sender:
-        return bool(db.CLOUD and token and sender and '@' in sender)
+        return bool(db.CLOUD and token and sender.count('@') == 1 and not any(c.isspace() for c in sender))
+    if os.getenv('RENDER','').lower()=='true' and os.getenv('ALLOW_RENDER_SMTP')!='1':
+        return False
     return bool(db.CLOUD and os.getenv('ALERT_GMAIL') and os.getenv('ALERT_APP_PASSWORD'))
 
 def mail(u,body,kind='Mandi'):

@@ -368,7 +368,7 @@ async function boot() {
       cfg = await api('status')
     } catch {
       notice(
-        'Server unavailable. Browser planner only. Start the Python server for sign-in.',
+        t('Offline or server unavailable. Guest plans stay in this browser. Reconnect and reload to sign in.|सर्वर नहीं मिला। अतिथि योजना इसी ब्राउज़र में रहेगी। लॉग इन के लिए इंटरनेट जाँचें और पेज फिर खोलें।'),
       )
     }
   }

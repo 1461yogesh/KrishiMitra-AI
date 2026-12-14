@@ -14,6 +14,7 @@ def inspect(env):
         'Supabase settings':cloud and get('SUPABASE_URL').startswith('https://') and get('SUPABASE_PUBLISHABLE_KEY').startswith('sb_publishable_') and get('SUPABASE_PUBLISHABLE_KEY')!=get('SUPABASE_SERVICE_KEY'),
         'Public app origin':origin.scheme=='https' and bool(origin.hostname) and origin.hostname not in ('localhost','127.0.0.1','::1') and not origin.username and not origin.password and origin.path in ('','/') and not origin.query and not origin.fragment,
         'Admin allowlist':bool(get('ADMIN_USER_IDS').strip(',')) and 'demo' not in get('ADMIN_USER_IDS').split(','),
+        'Brevo settings paired':bool(get('BREVO_API_KEY'))==bool(get('ALERT_FROM')) and (not get('ALERT_FROM') or ('@' in get('ALERT_FROM') and ' ' not in get('ALERT_FROM'))),
         'Mail settings paired':bool(get('ALERT_GMAIL'))==bool(get('ALERT_APP_PASSWORD')),
         'AI daily limit':(get('DAILY_AI_LIMIT') or '150').isdigit() and int(get('DAILY_AI_LIMIT') or '150')>0,
     }

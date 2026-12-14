@@ -432,7 +432,7 @@ function drawMarket() {
         money(v.target) +
         '/q · ' +
         (v.sent === today()
-          ? t('Sent today|आज भेजा गया')
+          ? t('Accepted for sending today|आज भेजने का अनुरोध स्वीकार हुआ')
           : v.delivery?.startsWith('Email') &&
               !v.delivery.startsWith('Email sent')
             ? t(

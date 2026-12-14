@@ -28,6 +28,12 @@ def observe(name):
         status='HTTP '+str(exc.response.status_code if hasattr(exc,'response') else exc.status_code)
         if name=='NASA' and status=='HTTP 404' and getattr(exc,'detail','')=='Empty tile':status='empty'
         raise
+    except ValueError as exc:
+        status='failed'
+        if name in ('Data.gov.in','India API'):
+            for reason in ('HTML instead of JSON','invalid response','unavailable'):
+                if str(exc)==name+' '+reason:status=reason
+        raise
     except Exception:
         status='failed'
         raise

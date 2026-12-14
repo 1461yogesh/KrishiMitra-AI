@@ -1,4 +1,4 @@
-const version = 'km-shell-v20-export2'
+const version = 'km-shell-v201-stable1'
 const assets = [
   '/',
   '/index.html',
@@ -14,6 +14,10 @@ const assets = [
   '/tools.js',
   '/mandi.js',
   '/vendor.js',
+  '/privacy.html',
+  '/terms.html',
+]
+const optional = [
   '/field.svg',
   '/icon.svg',
   '/icon192.png',
@@ -24,7 +28,12 @@ self.addEventListener('install', (e) =>
   e.waitUntil(
     caches
       .open(version)
-      .then((c) => c.addAll(assets))
+      .then(async (cache) => {
+        await cache.addAll(assets.map(path => new Request(path, {cache: 'reload'})))
+        await Promise.allSettled(optional.map(path => cache.add(
+          new Request(path, {cache: 'reload', signal: AbortSignal.timeout(8000)})
+        )))
+      })
       .then(() => self.skipWaiting()),
   ),
 )
@@ -47,9 +56,17 @@ self.addEventListener('fetch', (e) => {
   if (
     e.request.method !== 'GET' ||
     u.origin !== location.origin ||
-    !assets.includes(u.pathname) ||
+    (!assets.includes(u.pathname) && !optional.includes(u.pathname)) ||
     u.search
   )
     return
-  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)))
+  e.respondWith((async () => {
+    const cache = await caches.open(version)
+    let response
+    try {
+      response = await fetch(e.request, {signal: AbortSignal.timeout(12000)})
+      if (response.status < 500) return response
+    } catch {}
+    return await cache.match(e.request) || response || Response.error()
+  })())
 })

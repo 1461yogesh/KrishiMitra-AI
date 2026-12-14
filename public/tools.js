@@ -478,7 +478,7 @@ function priceFit() {
 function satellite() {
   return heading(
     'Regional satellite comparison|क्षेत्रीय उपग्रह तुलना',
-    `<p>NASA GIBS · Terra MODIS / Suomi NPP VIIRS true colour. Enter coordinates to compare two dates around the field. Coarse regional images can be cloudy or missing. They cannot resolve individual crop health. Loading sends regional tile locations to NASA. If both images are missing for a date, you can search the previous seven days. District coordinates are approximate.</p>
+    `<p>NASA GIBS · NOAA-20 VIIRS / Aqua MODIS / Terra MODIS / Suomi NPP VIIRS true colour. Enter coordinates to compare two dates around the field. Coarse regional images can be cloudy or missing. They cannot resolve individual crop health. Loading sends regional tile locations to NASA. If both images are missing for a date, you can search the previous seven days. District coordinates are approximate.</p>
  <button onclick="fillSatellite(this)">${t('Fill from selected field|खेत से स्थान भरें')}</button>
  <form onsubmit="tiles(event)"><div class="fields">${field('lat', 'Latitude|अक्षांश', f.mapPoint?.lat ?? f.coords?.lat ?? f.weather?.lat, 'number', 'required min="6" max="38" step="any"')}${field('lon', 'Longitude|देशांतर', f.mapPoint?.lon ?? f.coords?.lon ?? f.weather?.lon, 'number', 'required min="67" max="98" step="any"')}${field('a', 'Earlier date|पहली तारीख', today(-15), 'date', 'required max="' + today() + '"')}${field('b', 'Later date|दूसरी तारीख', today(-2), 'date', 'required max="' + today() + '"')}</div><button class="primary">Compare imagery</button></form><div id="tiles" class="fields"></div>`,
   )
