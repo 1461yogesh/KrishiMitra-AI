@@ -1,4 +1,5 @@
 """Owner-scoped weather subscriptions and in-app notices."""
+from email.utils import parsedate_to_datetime
 import hashlib,time,math,threading,logging
 import httpx
 from fastapi import HTTPException
@@ -15,14 +16,60 @@ def notice(uid,kind,identity,en,hi):
     except HTTPException as exc:
         if exc.status_code!=409:raise
 
+
+_cache = {}
+_guard = threading.Lock()
+_lanes = [threading.Lock() for _ in range(32)]
+_resume = 0.0
+
+def retry_delay(value):
+    try:
+        seconds = int(value)
+    except (ValueError, TypeError):
+        try:
+            seconds = parsedate_to_datetime(value).timestamp() - time.time()
+        except (ValueError, TypeError, OverflowError, AttributeError, OSError):
+            seconds = 900
+    return min(86400, max(60, seconds))
+
 def forecast(lat,lon):
+    global _resume
+    k = (lat,lon,mandi.today())
+    with _lanes[hash(k) % len(_lanes)]:
+        with _guard:
+            now = time.monotonic()
+            item = _cache.get(k)
+            if item and now < item[0]:
+                return item[1]
+            if now < _resume:
+                raise HTTPException(503,'Weather provider busy. Try later.')
+        try:
+            daily = _request_daily(lat,lon)
+        except httpx.HTTPStatusError as err:
+            if err.response.status_code != 429:
+                raise
+            delay = retry_delay(err.response.headers.get('Retry-After'))
+            with _guard:
+                _resume = max(_resume, time.monotonic() + delay)
+            raise HTTPException(503,'Weather provider busy. Try later.') from None
+        with _guard:
+            if len(_cache) >= 512:
+                _cache.pop(next(iter(_cache)))
+            _cache[k] = (time.monotonic()+900,daily)
+        return daily
+
+def _request_daily(lat,lon):
     with observe('Open-Meteo'):
         response=httpx.get('https://api.open-meteo.com/v1/forecast',params={
             'latitude':lat,'longitude':lon,'timezone':'Asia/Kolkata','forecast_days':7,
             'daily':'temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max'},timeout=10)
         response.raise_for_status()
         data=response.json()['daily']
-        if not data.get('time'):raise ValueError('Missing forecast')
+        if not isinstance(data,dict) or not isinstance(data.get('time'),list) or str(mandi.today()) not in data['time']:
+            raise ValueError('Missing current forecast')
+        for field in ('temperature_2m_max','temperature_2m_min','precipitation_sum','precipitation_probability_max','wind_speed_10m_max'):
+            if not isinstance(data.get(field),list) or len(data[field])!=len(data['time']):
+                raise ValueError('Incomplete forecast')
         return data
 
 def point(d):
@@ -76,6 +123,12 @@ def cycle(stop):
                 try:
                     if time.time()-row['body'].get('checked',0)>=10800 and not db.paused(row['owner_id']):
                         run_check(row)
-                except Exception:logging.warning('Weather watch deferred')
+                except Exception as err:
+                    with _guard:
+                        cooling = _resume > time.monotonic()
+                    if cooling:
+                        logging.warning('Weather provider cooldown after HTTP 429')
+                        break
+                    logging.warning('Weather watch deferred (%s)',type(err).__name__)
         except Exception:logging.warning('Weather scheduler unavailable')
         stop.wait(300)

@@ -108,7 +108,13 @@ def collect(q,key,days=8,full=False,offset=0):
 def ident(u,q):
     return 'prices_'+hashlib.sha256(repr((u,*(q[k].casefold() for k in ('state','district','commodity')))).encode()).hexdigest()
 
+def brevo_settings():
+    return os.getenv('BREVO_API_KEY','').strip(), os.getenv('ALERT_FROM','').strip()
+
 def mail_ready():
+    token, sender = brevo_settings()
+    if token or sender:
+        return bool(db.CLOUD and token and sender and '@' in sender)
     return bool(db.CLOUD and os.getenv('ALERT_GMAIL') and os.getenv('ALERT_APP_PASSWORD'))
 
 def mail(u,body,kind='Mandi'):
@@ -121,11 +127,28 @@ def _mail(u,body,kind):
     r.raise_for_status()
     profile=r.json()
     if not profile.get('email_confirmed_at') or not profile.get('email'):raise ValueError()
+    token, sender = brevo_settings()
+    subject = 'KrishiMitra • '+{'Test':'Test email','Weather':'Weather alert','Mandi':'Mandi target reached'}[kind]
+    content = body+('' if kind=='Test' else '\nManage alerts in Notifications or Weather & mandi.')
+    if token or sender:
+        if not token or '@' not in sender:
+            raise ValueError('Incomplete Brevo settings')
+        result = httpx.post(
+            'https://api.brevo.com/v3/smtp/email',
+            headers={'api-key':token,'accept':'application/json'},
+            json={'sender':{'email':sender,'name':'KrishiMitra AI'},
+                  'to':[{'email':profile['email']}],
+                  'subject':subject,'textContent':content},
+            timeout=12, follow_redirects=False)
+        result.raise_for_status()
+        if not result.json().get('messageId'):
+            raise ValueError('Missing email receipt')
+        return
     msg=EmailMessage()
     msg['From']=os.environ['ALERT_GMAIL']
     msg['To']=profile['email']
-    msg['Subject']='KrishiMitra • '+{'Test':'Test email','Weather':'Weather alert','Mandi':'Mandi target reached'}[kind]
-    msg.set_content(body+('' if kind=='Test' else '\nManage alerts in Notifications or Weather & mandi.'))
+    msg['Subject']=subject
+    msg.set_content(content)
     with smtplib.SMTP_SSL('smtp.gmail.com',465,timeout=12,context=ssl.create_default_context()) as smtp:
         smtp.login(msg['From'],os.environ['ALERT_APP_PASSWORD'].replace(' ',''))
         smtp.send_message(msg)
