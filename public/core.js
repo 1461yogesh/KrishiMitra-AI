@@ -122,7 +122,7 @@ const month = (n) =>
   })
 const water = ['', 'Low|कम', 'Medium|मध्यम', 'High|अधिक']
 const btn = (label, action, cl = '') =>
-  `<button class="${cl}" onclick="${action}">${t(label)}</button>`
+  `<button class="${cl}" onclick="${esc(action)}">${t(label)}</button>`
 const goBtn = (i) => btn(names[i], 'go(' + i + ')', 'primary')
 const line = (a, b) => `<div class="line"><span>${a}</span><b>${b}</b></div>`
 const metric = (a, b) =>
