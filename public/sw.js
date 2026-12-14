@@ -1,4 +1,4 @@
-const version = 'km-shell-v20'
+const version = 'km-shell-v20-weather1'
 const assets = [
   '/',
   '/index.html',

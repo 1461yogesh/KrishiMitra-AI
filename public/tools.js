@@ -253,45 +253,71 @@ function bars(items) {
     )
     .join('')
 }
-async function weather() {
-  const el = $('#forecast'),
-    farm = f
+async function weather(direct = false) {
+  const el = $('#forecast'), farm = f, owner = me?.uid
+  if (!el || el.dataset.loading) return
+  const current = () => el.isConnected && farm === f && owner === me?.uid
+  el.dataset.loading = '1'
   el.textContent = '…'
+  let loc, stage = 'place'
   try {
-    const loc = await fieldPoint(farm)
-    const d = me
-      ? (await api('weather', { lat: loc.latitude, lon: loc.longitude })).daily
-      : (
-          await (
-            await fetch(
-              'https://api.open-meteo.com/v1/forecast?timezone=Asia%2FKolkata&latitude=' +
-                loc.latitude +
-                '&longitude=' +
-                loc.longitude +
-                '&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max',
-            )
-          ).json()
-        ).daily
-    if (!el.isConnected || farm !== f) return
-    if (!d?.time?.length) throw Error('No forecast returned.')
-    farm.weather = {
-      at: Date.now(),
-      place: loc.name,
-      lat: loc.latitude,
-      lon: loc.longitude,
-      d,
+    loc = await fieldPoint(farm)
+    if (!current()) return
+    const lat = Number(loc.latitude), lon = Number(loc.longitude)
+    if (!(lat >= 6 && lat <= 38 && lon >= 67 && lon <= 98))
+      throw Error('Invalid point')
+    const names = ['temperature_2m_max','temperature_2m_min','precipitation_sum','precipitation_probability_max']
+    let d
+    if (me && direct !== true) {
+      stage = 'server'
+      d = (await api('weather', {lat,lon})).daily
+    } else {
+      stage = 'device'
+      const params = new URLSearchParams({
+        latitude: lat, longitude: lon, timezone: 'Asia/Kolkata',
+        forecast_days: 7, daily: names.join(',')
+      })
+      const res = await fetch('https://api.open-meteo.com/v1/forecast?' + params, {
+        credentials: 'omit', referrerPolicy: 'no-referrer',
+        signal: window.AbortSignal?.timeout?.(15000)
+      })
+      if (!res.ok) throw Object.assign(Error('Weather unavailable'), {status: res.status})
+      d = (await res.json()).daily
     }
+    if (!current()) return
+    if (!Array.isArray(d?.time) || d.time.length !== 7 ||
+        !d.time.every((day,i) => day === today(i)) ||
+        !names.every(k => Array.isArray(d[k]) && d[k].length === 7 && d[k].every(Number.isFinite)))
+      throw Error('Incomplete forecast')
+    stage = 'save'
+    farm.weather = { at: Date.now(), place: loc.name, lat, lon, d }
     save()
     el.innerHTML = weatherView(farm.weather)
   } catch (err) {
-    el.textContent =
-      t(
-        'Forecast unavailable. Check your field location and try later.|मौसम नहीं मिला। स्थान जाँचकर फिर कोशिश करें।',
-      ) +
-      (farm.weather
-        ? t(' Last saved forecast below.| नीचे पिछला मौसम है।')
-        : '')
-    if (farm.weather) el.innerHTML += weatherView(farm.weather)
+    if (!current()) return
+    const auth = [401,403].includes(err.status) || err.message === 'Sign in again'
+    const message = stage === 'place'
+      ? t('Could not locate the field. Check the district or save a pin in My farms.|खेत नहीं मिला। जिला जाँचें या मेरे खेत में पिन लगाएँ।')
+      : stage === 'save' ? t('Could not save this forecast.|मौसम सहेजा नहीं जा सका।')
+      : auth ? t('Sign in again to load weather.|मौसम के लिए फिर लॉग इन करें।')
+      : err.status === 429 ? t('Request limit reached. Try later.|अनुरोध सीमा पूरी हुई। बाद में कोशिश करें।')
+      : t('Forecast service unavailable. Try later.|मौसम सेवा उपलब्ध नहीं है। बाद में कोशिश करें।')
+    el.textContent = message
+    if (stage === 'server' && !auth && (!err.status || err.status >= 500)) {
+      const note = document.createElement('p'), button = document.createElement('button')
+      note.textContent = t('Optional device forecast shares field coordinates and your IP directly with Open-Meteo. Scheduled alerts still use the server.|वैकल्पिक जाँच में खेत के निर्देशांक और आपका IP सीधे Open-Meteo को भेजे जाएँगे। अलर्ट सर्वर से ही चलेंगे।')
+      button.type = 'button'
+      button.textContent = t('Load from this device|इस डिवाइस से मौसम देखें')
+      button.onclick = () => weather(true)
+      el.append(note, button)
+    }
+    if (farm.weather && stage !== 'save') {
+      const last = document.createElement('section')
+      last.innerHTML = '<p>' + t('Last saved forecast|पिछला सहेजा गया मौसम') + '</p>' + weatherView(farm.weather)
+      el.append(last)
+    }
+  } finally {
+    delete el.dataset.loading
   }
 }
 function weatherView(w) {
