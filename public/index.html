@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <meta name="theme-color" content="#174c38" /><link
+    rel="manifest"
+    href="/manifest.webmanifest"
+  /><link rel="icon" href="icon.svg" /><title>
+    KrishiMitra AI • Farm planner
+  </title>
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <div class="wrap bar">
+      <strong class="brand"
+        ><svg width="38" height="38" viewBox="0 0 40 40">
+          <rect width="40" height="40" rx="13" fill="currentColor" />
+          <path
+            d="M20 32V19Q21 7 32 8Q32 20 20 21M20 25Q8 25 8 13Q20 13 20 25"
+            fill="white"
+            stroke="white"
+            stroke-width="2"
+          /></svg
+        >KrishiMitra <small>AI · 2.0</small></strong
+      ><select id="lang" aria-label="Language">
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option></select
+      ><select id="theme" aria-label="Theme">
+        <option value="leaf">🌿 Green White</option>
+        <option value="gold">🌻 Harvest Gold</option>
+        <option value="sky">💧 Sky Blue</option>
+        <option value="night">🌙 Forest Dark</option>
+      </select>
+    </div>
+  </header>
+  <div class="wrap">
+    <aside id="status" role="status"></aside>
+    <nav></nav>
+    <main></main>
+    <footer></footer>
+  </div>
+  <script src="vendor.js"></script>
+  <script src="core.js"></script>
+  <script src="tools.js"></script>
+  <script src="auth.js"></script>
+  <script src="location.js"></script>
+  <script src="map.js"></script>
+  <script src="mandi.js"></script>
+  <script src="centre.js"></script>
+  <script src="v2.js"></script>
+  <script src="report.js"></script>
+  <script src="app.js"></script>
+</html>
