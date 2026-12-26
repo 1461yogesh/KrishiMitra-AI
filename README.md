@@ -1,3 +1,5 @@
+![KrishiMitra AI project banner](docs/project-banner.svg)
+
 <div align="center">
   <h1>🌱 KrishiMitra AI</h1>
   <p><strong>A smart farm-planning assistant for more informed agricultural decisions.</strong></p>
