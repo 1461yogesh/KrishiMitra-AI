@@ -7,10 +7,7 @@
     <img src="https://img.shields.io/badge/Frontend-HTML%20%7C%20CSS%20%7C%20JavaScript-E34F26?style=for-the-badge" alt="HTML CSS JavaScript" />
     <img src="https://img.shields.io/badge/Backend-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
     <img src="https://img.shields.io/badge/ML-scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white" alt="scikit-learn" />
-  </p>
-  <p>
-    <a href="https://krishimitra-ai-rtcd.onrender.com/">Open the KrishiMitra AI deployment ↗</a>
-  </p>
+  
 </div>
 
 ---
